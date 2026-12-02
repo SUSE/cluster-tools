@@ -1,0 +1,58 @@
+#!/usr/bin/bash
+#
+# sct_pick_some  - start all picks given on command line
+#
+# (c) 2026 SUSE LLC
+# Author: F.Herschel, L.Pinne.
+# GNU General Public License v2. No warranty.
+# http://www.gnu.org/licenses/gpl.html
+#
+
+source .test_properties
+
+# resource rsc_ip_HA1_HDB00 is NOT running
+# resource rsc_ip_HA1_HDB00 is running on: ifen11
+# resource rsc_ip_HA1_HDB00 is running on: ifen21 (on error even multi-line)
+#
+
+picks=()
+param_mode="none"
+while [[ "$#" -gt 0 ]]; do
+    case "$1" in
+        --picks=* ) # --picks="pick1 pick2 pick3"
+            if [[ "$1" =~ "--picks="(.*) ]]; then
+                np_raw="${BASH_REMATCH[1]}" # extract the parameter including quotes
+                np1=${np_raw#[\'\"]}   # remove pre and post quotes ('")
+                new_picks=${np1%[\'\"]}   # remove pre and post quotes ('")
+                picks+=($new_picks)
+            fi
+            ;;
+        --picks ) # --picks pick1 pick2 pick3
+            param_mode="picks"
+            ;;
+        * )
+            if [[ "$param_mode" == "picks" ]]; then
+                picks+=( "$1" )
+            fi
+            ;;
+    esac
+    shift
+done
+
+cib_temp_file="/tmp/cib.$$.xml" # TODO: Improve tmp-file-name behavior
+echo "cib_temp_file=$cib_temp_file"
+timeout 5 ssh $pHost "cibadmin -Ql" > "$cib_temp_file"
+ls -l "$cib_temp_file"
+
+echo "picks: ${picks[@]}"
+for pick in "${picks[@]}"; do
+    if [[ "$pick" =~ "sct_pick_" ]]; then
+        echo "calling $pick --file $cib_temp_file"
+        "$pick" --file "$cib_temp_file"
+    else
+        echo "skip $pick"
+    fi
+done
+
+rm "$cib_temp_file"
+exit 0

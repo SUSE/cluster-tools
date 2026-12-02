@@ -1,0 +1,62 @@
+#!/usr/bin/bash
+#
+# sct_pick_ip_up  - 
+#
+# (c) 2026 SUSE LLC
+# Author: F.Herschel, L.Pinne.
+# GNU General Public License v2. No warranty.
+# http://www.gnu.org/licenses/gpl.html
+#
+
+source .test_properties
+
+file=""
+remote="$pHost"
+
+while [[ "$#" -gt 0 ]]; do
+    case "$1" in
+        --file )
+                file="$2"
+                shift
+                ;;
+    esac
+    shift
+done
+
+# resource rsc_ip_HA1_HDB00 is NOT running
+# resource rsc_ip_HA1_HDB00 is running on: ifen11
+# resource rsc_ip_HA1_HDB00 is running on: ifen21 (on error even multi-line)
+
+rsc_ip="rsc_ip_HA1_HDB00"
+
+if [[ -n "$file" ]]; then
+    # use 'cached' cib file to minimize cluster interaction
+    echo "reduce cluster interaction"
+    scp "$file" "$remote:/tmp"
+    mapfile -t rsc_status_arr < <(ssh "$remote" "export CIB_file=$file; crm resource status $rsc_ip")
+else
+    mapfile -t rsc_status_arr < <(ssh "$remote" "crm resource status $rsc_ip")
+fi
+
+rc_nodes=()
+
+for rsc_status in "${rsc_status_arr[@]}"; do
+    #
+    # catch the node name from output
+    #
+    if [[ "$rsc_status" =~ "resource $rsc_ip is running on: "(..*) ]]; then
+        rsc_node="${BASH_REMATCH[1]}"
+        rsc_nodes+=(":${rsc_node}:")
+    else
+        rsc_node=""
+    fi
+done
+
+for node in $all_nodes; do
+    if [[ "${rsc_nodes[@]}" =~ ":${node}:" ]]; then
+        value="true"
+    else
+        value="false"
+    fi
+    echo "Host/$node/pick_ip_up=\"$value\""
+done

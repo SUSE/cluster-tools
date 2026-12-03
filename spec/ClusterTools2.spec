@@ -20,7 +20,7 @@ Name:           ClusterTools2
 Summary:        Tools for cluster management
 License:        GPL-2.0-or-later
 Group:          Productivity/Clustering/HA
-Version:        3.1.4
+Version:        3.1.4.1
 Release:        0
 Source:         %{name}-%{version}.tgz
 BuildRoot:      %{_tmppath}/%{name}-%{version}-build
@@ -59,6 +59,7 @@ mkdir -p %{buildroot}/etc/logrotate.d
 mkdir -p %{buildroot}/usr/lib/ClusterTools2
 mkdir -p %{buildroot}/usr/lib/ClusterTools2/scripts
 mkdir -p %{buildroot}/usr/lib/ClusterTools2/supportconfig/plugins
+mkdir -p %{buildroot}/usr/bin
 mkdir -p %{buildroot}/usr/sbin
 mkdir -p %{buildroot}/usr/share/ClusterTools2
 mkdir -p %{buildroot}/usr/share/ClusterTools2/samples
@@ -71,6 +72,7 @@ mkdir -p %{buildroot}/usr/lib/systemd/system
 #
 # "binaries"
 #
+cp -va bin/* %{buildroot}/usr/bin/
 cp -va sbin/* %{buildroot}/usr/sbin/
 cp -va system/* %{buildroot}/usr/lib/systemd/system
 cp -va plugins/* %{buildroot}/usr/lib/ClusterTools2/supportconfig/plugins/
@@ -110,6 +112,7 @@ cp /usr/lib/ClusterTools2/supportconfig/plugins/* /usr/lib/supportconfig/plugins
 
 %files
 %defattr(-,root,root)
+/usr/bin/*
 /usr/sbin/*
 /usr/share/ClusterTools2
 /usr/lib/ClusterTools2

@@ -1,0 +1,64 @@
+#!/usr/bin/bash
+#
+# sct_pick_er_up  - 
+#
+# (c) 2026 SUSE LLC
+# Author: F.Herschel, L.Pinne.
+# GNU General Public License v2. No warranty.
+# http://www.gnu.org/licenses/gpl.html
+#
+
+
+file=""
+
+while [[ "$#" -gt 0 ]]; do
+    case "$1" in
+        --file )
+                file="$2"
+                shift
+                ;;
+        --ipResource )
+            ipResource="$2"
+            shift
+            ;;
+        --erResource )
+            erResource="$2"
+            shift
+            ;;
+    esac
+    shift
+done
+rsc_er="$erResource"
+
+if [[ -n "$file" ]]; then
+    # use 'cached' cib file to minimize cluster interaction
+    #echo "reduce cluster interaction"
+    export CIB_file="$file"
+    mapfile -t rsc_status_arr < <(crm resource status "$rsc_er")
+    all_nodes=$(crm configure show type:node | awk -F[': '] '/^node/ { print $4}')
+else
+    mapfile -t rsc_status_arr < <(crm resource status "$rsc_er")
+    all_nodes=$(crm configure show type:node | awk -F[': '] '/^node/ { print $4}')
+fi
+
+for rsc_status in "${rsc_status_arr[@]}"; do
+    #
+    # catch the node name from output
+    #
+    if [[ "$rsc_status" =~ "resource $rsc_er is running on: "(..*) ]]; then
+        rsc_node="${BASH_REMATCH[1]}"
+        rsc_nodes+=(":${rsc_node}:")
+    else
+        rsc_node=""
+    fi
+done
+
+
+for node in $all_nodes; do
+    if [[ "${rsc_nodes[@]}" =~ ":${node}:" ]]; then
+        value="true"
+    else
+        value="false"
+    fi
+    echo "Host/$node/pick_er_up=\"$value\""
+done

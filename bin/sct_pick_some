@@ -31,6 +31,20 @@ while [[ "$#" -gt 0 ]]; do
             ipResource="$2"
             shift
             ;;
+        --asResource=* )
+            asResource="${1#*=}" # cut of left part of --xx=yy
+            ;;
+        --asResource )
+            asResource="$2"
+            shift
+            ;;
+        --erResource=* )
+            erResource="${1#*=}" # cut of left part of --xx=yy
+            ;;
+        --erResource )
+            erResource="$2"
+            shift
+            ;;
         * )
             if [[ "$param_mode" == "picks" ]]; then
                 picks+=( "$1" )
@@ -48,7 +62,7 @@ cibadmin -Ql > "$cib_temp_file"
 for pick in "${picks[@]}"; do
     if [[ "$pick" =~ "sct_pick_" ]]; then
         #echo "calling $pick --file $cib_temp_file"
-        "$pick" --ipResource "$ipResource" --file "$cib_temp_file"
+        "$pick" --ipResource "$ipResource" --asResource "$asResource" --erResource "$erResource" --file "$cib_temp_file"
     fi
 done
 

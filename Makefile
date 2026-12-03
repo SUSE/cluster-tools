@@ -31,7 +31,7 @@ test:
 	echo "--${VERSION}--${RELEASE}--"
 
 tar:
-	tar -cvjf ${PKG}-${VERSION}.tgz man? share sbin spec samples etc plugins system
+	tar -cvjf ${PKG}-${VERSION}.tgz man? share bin sbin spec samples etc plugins system
 
 .ONESHELL:
 copy:	tar

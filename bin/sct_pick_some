@@ -8,15 +8,9 @@
 # http://www.gnu.org/licenses/gpl.html
 #
 
-source .test_properties
-
-# resource rsc_ip_HA1_HDB00 is NOT running
-# resource rsc_ip_HA1_HDB00 is running on: ifen11
-# resource rsc_ip_HA1_HDB00 is running on: ifen21 (on error even multi-line)
-#
-
 picks=()
 param_mode="none"
+ipResource=""
 while [[ "$#" -gt 0 ]]; do
     case "$1" in
         --picks=* ) # --picks="pick1 pick2 pick3"
@@ -30,6 +24,13 @@ while [[ "$#" -gt 0 ]]; do
         --picks ) # --picks pick1 pick2 pick3
             param_mode="picks"
             ;;
+        --ipResource=* )
+            ipResource="${1#*=}" # cut of left part of --xx=yy
+            ;;
+        --ipResource )
+            ipResource="$2"
+            shift
+            ;;
         * )
             if [[ "$param_mode" == "picks" ]]; then
                 picks+=( "$1" )
@@ -40,17 +41,14 @@ while [[ "$#" -gt 0 ]]; do
 done
 
 cib_temp_file="/tmp/cib.$$.xml" # TODO: Improve tmp-file-name behavior
-echo "cib_temp_file=$cib_temp_file"
-timeout 5 ssh $pHost "cibadmin -Ql" > "$cib_temp_file"
-ls -l "$cib_temp_file"
+#echo "cib_temp_file=$cib_temp_file"
+cibadmin -Ql > "$cib_temp_file"
 
-echo "picks: ${picks[@]}"
+#echo "picks: ${picks[@]}"
 for pick in "${picks[@]}"; do
     if [[ "$pick" =~ "sct_pick_" ]]; then
-        echo "calling $pick --file $cib_temp_file"
-        "$pick" --file "$cib_temp_file"
-    else
-        echo "skip $pick"
+        #echo "calling $pick --file $cib_temp_file"
+        "$pick" --ipResource "$ipResource" --file "$cib_temp_file"
     fi
 done
 

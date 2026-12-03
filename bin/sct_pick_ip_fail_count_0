@@ -8,20 +8,8 @@
 # http://www.gnu.org/licenses/gpl.html
 #
 
-source .test_properties
-
-# resource rsc_ip_HA1_HDB00 is NOT running
-# resource rsc_ip_HA1_HDB00 is running on: ifen11
-# resource rsc_ip_HA1_HDB00 is running on: ifen21 (on error even multi-line)
-
-
-## TODO output koennte mehrere werte ergeben
-
-
-rsc_ip="rsc_ip_HA1_HDB00"
 
 file=""
-remote="$pHost"
 
 while [[ "$#" -gt 0 ]]; do
     case "$1" in
@@ -29,52 +17,39 @@ while [[ "$#" -gt 0 ]]; do
                 file="$2"
                 shift
                 ;;
+        --ipResource )
+            ipResource="$2"
+            shift
+            ;;
     esac
     shift
 done
 
+rsc_ip="$ipResource"
+#
+# search for pHost node-state and inside of that search for fail-count of the ip resource and return fail-count-value
+#
 if [[ -n "$file" ]]; then
-    echo "reduce cluster interaction"
-    failcount_value=$(xmllint --shell <(cat "$file") <<< 'cat //node_state[contains(@uname, '"$pHost"')]//nvpair[contains(@id, "fail-count-rsc_ip_HA1_HDB00")]/@value' | awk -F= '/value=/ { print $2 }')
+    export CIB_file="$file"
+    all_nodes=$(crm configure show type:node | awk -F[': '] '/^node/ { print $4}')
 else
-    # failcount_value=$(xmllint --shell <(ssh ifen00 "cibadmin --query --scope status") <<< 'cat //nvpair[contains(@id, "fail-count-rsc_ip_HA1_HDB00")]/@value' | grep 'value=')
-    failcount_value=$(xmllint --shell <(ssh "$pHost" "cibadmin --query --scope status") <<< 'cat //node_state[contains(@uname, '"$pHost"')]//nvpair[contains(@id, "fail-count-rsc_ip_HA1_HDB00")]/@value' | awk -F= '/value=/ { print $2 }')
-    # mapfile -t rsc_status_arr < <(ssh $pHost "crm resource status $rsc_ip")
+    all_nodes=$(crm configure show type:node | awk -F[': '] '/^node/ { print $4}')
 fi
 
-if [[ -n "$failcount_value" ]]; then
-    value="$failcount_value"
-else
-    value='"0"'
-fi
-echo "Host/$pHost/pick_ip_failcount=$value"
+for node in $all_nodes; do
+    xmllint_shell_cmd='cat //node_state[contains(@uname, "'"$node"'")]//nvpair[contains(@id, "fail-count-'"$rsc_ip"'")]/@value'
+    if [[ -n "$file" ]]; then
+        failcount_value=$(xmllint --shell <(cat "$file") <<< "$xmllint_shell_cmd" | awk -F= '/value=/ { print $2 }')
+    else
+        failcount_value=$(xmllint --shell <(cibadmin --query --scope status) <<< "$xmllint_shell_cmd" | awk -F= '/value=/ { print $2 }')
+    fi
 
-
+    if [[ -n "$failcount_value" ]]; then
+        value="$failcount_value"
+    else
+        value='"0"'
+    fi
+    echo "Host/$node/pick_ip_failcount=$value"
+done
 
 exit 0
-
-
-
-exit 42
-rc_nodes=()
-#
-#for rsc_status in "${rsc_status_arr[@]}"; do
-#    #
-#    # catch the node name from output
-#    #
-#    if [[ "$rsc_status" =~ "resource $rsc_ip is running on: "(..*) ]]; then
-#        rsc_node="${BASH_REMATCH[1]}"
-#        rsc_nodes+=(":${rsc_node}:")
-#    else
-#        rsc_node=""
-#    fi
-#done
-#
-#for node in $all_nodes; do
-#    if [[ "${rsc_nodes[@]}" =~ ":${node}:" ]]; then
-#        value="true"
-#    else
-#        value="false"
-#    fi
-#    echo "Host/$node/pick_ip_up=\"$value\""
-#done

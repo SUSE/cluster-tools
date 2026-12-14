@@ -41,7 +41,7 @@ test -z "${CLONE_FILES}" &&\
 /var/lib/dbus/machine-id
 "
 # TODO double check list above
-# TODO application files, f.e. /etc/oraInst.loc or even /etc/smt.conf
+# TODO application files, e.g. /etc/oraInst.loc or even /etc/smt.conf
 
 CFGVAR="
 CLONE_FILES

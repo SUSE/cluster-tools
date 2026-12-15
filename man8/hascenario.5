@@ -1,0 +1,373 @@
+.\" Version: 1.2
+.\"
+.TH hascenario 5 "10 Dec 2026" "" "ClusterTools2"
+.\"
+.SH NAME
+.\"
+hascenario \- HA scenario description. \fB- DRAFT -\fR 
+.PP
+.\"
+.SH DESCRIPTION
+.\"
+The file /etc/sysconfig/hascenario should contain a structured description
+of the HA scenario deployed on the Linux cluster.
+.PP
+This file might tell human administrators and automation tools what to check
+and what to expect. 
+It could be created during installation, e.g. by deployment automation.
+If the cluster setup changes, the file needs to be adapted.
+.PP
+The file could be used the other way round as well. It might tell deployment
+automation what to install on certain nodes.
+.\"
+.\" TODO should /etc/sysconfig/hascenario and hascenario.5 be part of ClusterTools2?
+.\" TODO should /usr/share/$RPM/samples/hacluster be part of SAPHanaSR..., sapstartsrv-..., sap-convergent-...?
+.\"
+.PP
+.SH SYNTAX
+.\"
+\fB1. Syntax Overview\fR
+.PP
+The HA scenario description file follows sysconfig file syntax for header and
+meta-data:
+.PP
+.RS 2
+# /etc/sysconfig/hascenario - HA scenario description
+.br
+#
+.br
+## Path:        High Availability/Scenario
+.br
+## Type:        string
+.br
+## Default:     ""
+.br
+#
+.RE
+.PP
+The meta-data is optional. It is used by the YaST2 sysconfig editor up to
+SLES-for-SAP 15.
+.PP
+Then, one line with keyword SCENARIO_0 (or just SCENARIO) describes the scenario
+at hand:
+.PP
+.RS 2
+#
+.br
+SCENARIO_\fIN\fR="\fIMAIN\fR,\fITAG\fR,[ \fITAG\fR [...] ]"
+.br
+#
+.RE
+.PP
+The first listed attribute names the main scenario.
+Known scenarios and their details are shown later in this section.
+If one more scenario is implemented on the cluster, a line with keyword SCENARIO_1
+describes that second one.
+.PP
+Second, one line with keyword CLUSTER describes the basic cluster:
+.PP
+.RS 2
+#
+.br
+CLUSTER="\fITAG\fR,[ \fITAG\fR [...] ],\fIFENCING\fR,\fINETWORK\fR,\fIPLATFORM\fR"
+.br
+#
+.RE
+.PP
+Details for the basic cluster description are given at the end of this section. 
+.PP
+Finally, one line with keyword VERSION describes the version of this file and the
+described cluster.  
+.PP
+.RS 2
+#
+.br
+VERSION="\fIVERSION\fR"
+.br
+#
+.RE
+.PP
+\fB2. Syntax Details\fR
+.PP
+\fB*\fR Main HA scenarios
+.PP
+The main cluster scenario is named as first attribute in the SCENARIO line.
+.PP
+.RS 2 
+MAIN : [ hana | ensa | conser | cmcz | db2 | drbd | simple | misc | ... ]
+.RE
+.PP
+Meaning of that main scenarios and related details are explained below.
+.PP
+\fB*\fR SAP HANA database system replication scenarios
+.PP
+Details for HANA system replication scenarios, configuration variants and other
+variations can be described as follows:
+.PP
+.RS 2 
+hana, classic, scale-up, perf-opt [,multi-sid [,read-enabled] ][,cons] 
+.br
+hana, classic, scale-up, [ perf-opt | cost-opt ][,read-enabled][,cons] 
+.br
+hana, classic, scale-out, [,auto-failover [,read-enabled] ][,cons]
+.br
+hana, angi, scale-up, perf-opt, [ cons | prog ][,read-enabled]
+.br
+hana, angi, scale-up, perf-opt, cons, multi-sid [,read-enabled]
+.br
+hana, angi, scale-up, cost-opt, cons 
+.\" TODO angi, cost-opt, cons, [,read-enabled] ?
+.br
+hana, angi, scale-up, dr-region, prog
+.br
+hana, angi, scale-out, [ cons | prog ][,read-enabled] ]
+.br
+hana, angi, scale-out, cons, auto-failover [,read-enabled] ]
+.br
+hana, angi, scale-out, xsa, prog
+.RE
+.PP
+Please refer to manual page SAPHanaSR-angi-scenarios(7) for supported scenarios
+and variants.
+.PP
+\fB*\fR SAP ENSA central services scenarios
+.PP
+Central services scenarios can be described like:
+.PP
+.RS 2
+ensa, [ ensa1 | ensa2 ], [ simple-mount | filesystem [,disk] ][,multi-sid]
+.RE
+.PP
+\fB*\fR SAP content server scenario
+.PP
+.RS 2
+conser, [ file | db ]
+.RE
+.PP
+\fB*\fR SAP Convergent Mediation ControlZone scenario
+.PP
+.RS 2
+cmcz, platform [,ui]
+.RE
+.PP
+\fB*\fR IBM DB2 database HADR scenario
+.PP
+.RS 2
+db2, hadr, ...
+.RE
+.PP
+\fB*\fR DRBD storage scenario
+.PP
+.RS 2
+drbd, ...
+.RE
+.PP
+\fB*\fR Simple-stack scenarios
+.PP
+.RS 2
+simple, disk, [ raid1 | asm ], [ db2 | oracle | ase | maxdb | pgsql ],  [ ascs | pas | ... ]
+.br
+simple, nfs, [ ascs | pas | ... ]
+.RE
+.PP
+\fB*\fR Miscellaneous scenarios
+.PP
+.RS 2
+misc, ...
+.RE
+.PP
+\fB*\fR Basic cluster setup
+.PP
+The basic cluster setup can be either a two-node cluster or an odd-number-node
+cluster. A valid fencing mechanism is needed in any case.
+The attributes can be listed in any order in the CLUSTER line.
+.PP
+.RS 2
+node-2, [ sbd-1 | sbd-2 | sbd-3 | redfish | ... ],\fINETWORK\fR,\fIPLATFORM\fR
+.br
+[ node-3 | majority-maker | qdevice ],\fIFENCING\fR,\fINETWORK\fR,\fIPLATFORM\fR
+.RE
+.PP
+.RS 2
+FENCING : [ sbd-1 | sbd-2 | sbd-3 | sbd-diskless | redfish | fence_azure | fence_gce | fence_aws | ... ]
+.br
+NETWORK : [ corosync-1 | corosync-2 | knet-1 | knet-2 | knet-3 ]
+.br
+PLATFORM : [ metal | kvm | vmware | powervm | nutanix | hyperv | azure | ec2 | gcp | ... ]
+.RE
+.PP
+\fB*\fR Version
+.PP
+The version of this hascenario file and the described cluster.
+.\" TODO integer, format?
+.PP
+.RS 2
+VERSION : TODO
+.RE
+.PP
+.\"
+.SH EXAMPLES
+.\"
+\fB*\fR Example hascenario file for HANA system replication.
+.PP
+SLES-for-SAP 16, SAPHanaSR-angi, scale-up, performance-optimised, progressive, 
+no multi-sid, no read-enabled. The cluster is adapted to a public cloud platform.
+.PP
+.RS 2
+# /etc/sysconfig/hascenario - HA scenario description
+.br
+#
+.br
+SCENARIO_0="hana,angi,scale-up,perf-opt,prog"
+.br
+#
+.br
+CLUSTER="node-2,sbd-3,knet-1,azure"
+.br
+#
+.br
+VERSION="2026-11-11"
+.br
+#
+.RE
+.PP
+\fB*\fR Example for HANA SR and ENSA2 central services in one cluster.
+.PP
+SLES-for-SAP 15, SAPHanaSR, scale-up, performance-optimised, conservative, 
+no multi-sid, no read-enabled. In addition ENSA2 simple-mount, no multi-sid.
+The cluster is adapted to a public cloud platform.
+.PP
+.RS 2
+# /etc/sysconfig/hascenario - HA scenario description
+.br
+#
+.br
+## Path:        High Availability/Scenario
+.br
+## Type:        string
+.br
+## Default:     ""
+.br
+#
+.br
+SCENARIO_0="hana,classic,scale-up,perf-opt,cons"
+.br
+#
+.br
+SCENARIO_1="ensa,ensa2,simple-mount,nfs"
+.br
+#
+.br
+CLUSTER="node-2,fence_gcp,corosync-1,gcp"
+.br
+#
+.br
+VERSION="2026-11-11"
+.br
+#
+.RE
+.PP
+\fB*\fR Example for HANA scale-out system replication.
+.PP
+SLES-for-SAP 15, SAPHanaSR-angi, scale-out, performance-optimised, progressive, 
+no host auto-failover, read-enabled. Basically an ERP-style system.
+The cluster is adapted to an on-premise platform.
+.PP
+.RS 2
+# /etc/sysconfig/hascenario - HA scenario description
+.br
+#
+.br
+## Path:        High Availability/Scenario
+.br
+## Type:        string
+.br
+## Default:     ""
+.br
+#
+.br
+SCENARIO_0="hana,angi,scale-out,read-enabled,prog"
+.br
+#
+.br
+CLUSTER="majority-maker,sbd-3,corosync-2,metal"
+.br
+#
+.br
+VERSION="2026-11-11"
+.br
+#
+.RE
+.PP
+\fB*\fR Example hascenario file for simple-stack SLE12.
+.PP
+All-in-one simple-stack as in SAP HA on SLE12 enablement workshops.
+MaxDB and NetWeaver active-passive cluster on simple-stack storage with
+host-based mirror (Raid1, LVM2, Filesystem, IPaddr2, SAPInstance).
+The cluster is adapted to an on-premise platform. It is not meant for
+production systems.
+.PP
+.RS 2
+# /etc/sysconfig/hascenario - HA scenario description
+.br
+#
+.br
+## Path:        High Availability/Scenario
+.br
+## Type:        string
+.br
+## Default:     ""
+.br
+#
+.br
+SCENARIO="simple,disk,raid1,lvm2,maxdb,ascs,pas"
+.br
+#
+.br
+CLUSTER="node-2,sbd-1,corosync-2,kvm"
+.br
+#
+.br
+VERSION="2026-11-11"
+.br
+#
+.\"
+.SH FILES
+.\"
+.TP
+/etc/sysconfig/hascenario
+the HA scenario description file
+.PP
+.\"
+.SH BUGS
+.\"
+This description is incomplete and work in progress.
+.br
+In case of any problem, please use your favourite SAP support process to open a
+request for the component BC-OP-LNX-SUSE.
+.\" TODO Please report feedback and suggestions to feedback@suse.com.
+.PP
+.\"
+.SH SEE ALSO
+.\"
+\fBSAPHanaSR\fR(7) , \fBSAPHanaSR-ScaleOut\fR(7) , \fBSAPHanaSR-angi\fR(7) ,
+\fBSAPHanaSR-angi-scenarios\fR(7) , \fBocf_suse_SAPStartSrv\fR(7) ,
+\fBocf_suse_SAPCMControlZone\fR(7) , \fBSAPHanaSR-tester\fR(7) ,
+.br
+https://documentation.suse.com/sles-sap/sap-ha-support/html/sap-ha-support/index.html
+.PP
+.\"
+.SH AUTHORS
+.\"
+F.Herschel, L.Pinne.
+.PP
+.\"
+.SH COPYRIGHT
+.\"
+(c) 2026 SUSE LLC
+.br
+The hascenario description comes with ABSOLUTELY NO WARRANTY.
+.br
+For details see the GNU General Public License at
+http://www.gnu.org/licenses/gpl.html
+.\"

@@ -44,6 +44,61 @@
     copytruncate
 }
 #
+/var/log/pseo.log {
+    compress
+    dateext
+    maxage 365
+    rotate 99
+    size +4M
+    notifempty
+    missingok
+    copytruncate
+}
+#
+/var/log/lsof.log {
+    compress
+    dateext
+    maxage 365
+    rotate 99
+    size +4M
+    notifempty
+    missingok
+    copytruncate
+}
+#
+/var/log/netstat.log {
+    compress
+    dateext
+    maxage 365
+    rotate 99
+    size +4M
+    notifempty
+    missingok
+    copytruncate
+}
+#
+/var/log/cpustate.log {
+    compress
+    dateext
+    maxage 365
+    rotate 99
+    size +4M
+    notifempty
+    missingok
+    copytruncate
+}
+#
+/var/log/dstate.log {
+    compress
+    dateext
+    maxage 365
+    rotate 99
+    size +4M
+    notifempty
+    missingok
+    copytruncate
+}
+#
 /var/log/xmstat.log {
     compress
     dateext

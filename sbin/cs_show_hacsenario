@@ -1,0 +1,76 @@
+#!/usr/bin/bash
+#
+# cs_show_hascenario
+#
+# (c) 2026 SUSE LLC
+# Author: L.Pinne.
+# GNU General Public License v2. No warranty.
+# http://www.gnu.org/licenses/gpl.html
+#
+
+VER="2026-12-26"
+FIL="/etc/sysconfig/hascenario"
+EXE=$(basename "$0")
+
+if [[ ! -r "$FIL" ]]; then
+    echo "can not read file: $FIL"
+    exit 1
+fi
+
+source "$FIL"
+
+function f_help(){
+    echo "$EXE: [ --help | --version | --yamlist | --yamltab | --original ]"
+    echo " --help       show help"
+    echo " --version    show version"
+    echo " --yamlist    show variables as yaml list"
+    echo " --yamltab    show variables as yaml table"
+    echo " --original   show variables as is"
+}
+
+function f_file2yamltab(){
+    echo "$1":
+    echo -n " - "
+    echo "$2" | sed s/,/"\\n - "/g
+}
+
+function f_file2yamlist(){
+    echo -n "$1: ["
+    LST=$(echo "$2" | sed s/,/", "/g)
+    echo "$LST]"
+}
+
+
+# main()
+
+case $1 in
+    --version|-v)
+        echo "version: $VER"
+    ;;
+    --yamlist|-l)
+        for KEY in VERSION CLUSTER SCENARIO SCENARIO_0 SCENARIO_1 SCENARIO_2; do
+            if [[ -n "${!KEY}" ]]; then
+                f_file2yamlist "$KEY" "${!KEY}"
+            fi
+        done
+    ;;
+    --yamltab|-t)
+        for KEY in VERSION CLUSTER SCENARIO SCENARIO_0 SCENARIO_1 SCENARIO_2; do
+            if [[ -n "${!KEY}" ]]; then
+                f_file2yamltab "$KEY" "${!KEY}"
+            fi
+        done
+    ;;
+    --original|-o)
+        for KEY in VERSION CLUSTER SCENARIO SCENARIO_0 SCENARIO_1 SCENARIO_2; do
+            if [[ -n "${!KEY}" ]]; then
+                echo "$KEY"=\""${!KEY}"\"
+            fi
+        done
+        
+    ;;
+    *)
+        f_help
+    ;;
+esac
+#
